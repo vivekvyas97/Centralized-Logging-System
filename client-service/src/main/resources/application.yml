@@ -1,0 +1,20 @@
+spring:
+  application:
+    name: client-service
+
+server:
+  port: 8081
+
+logging:
+  level:
+    com.logging.client: INFO
+
+client:
+  log-collector:
+    host: ${LOG_COLLECTOR_HOST:localhost}
+    port: ${LOG_COLLECTOR_PORT:5140}
+  os-type: ${CLIENT_OS_TYPE:linux}
+  hostname: ${CLIENT_HOSTNAME:localhost}
+  log-generation:
+    interval-ms: 1500
+    use-tcp: false

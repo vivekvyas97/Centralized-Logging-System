@@ -1,0 +1,27 @@
+spring:
+  application:
+    name: log-collector
+
+server:
+  port: 9090
+
+logging:
+  level:
+    com.logging.collector: INFO
+    reactor.netty: INFO
+
+collector:
+  tcp-port: 5140
+  udp-port: 5140
+  log-server-url: ${LOG_SERVER_URL:http://localhost:8080}
+  worker-pool-size: 10
+  queue-capacity: 1000
+  blacklist:
+    usernames:
+      - hacker
+      - malicious
+      - attacker
+      - guest
+    ips:
+      - 192.168.1.100
+      - 10.0.0.50

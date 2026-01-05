@@ -1,0 +1,135 @@
+version: '3.8'
+
+services:
+  log-server:
+    build:
+      context: .
+      dockerfile: log-server/Dockerfile
+    container_name: log-server
+    ports:
+      - "8080:8080"
+    networks:
+      - logging-network
+    volumes:
+      - log-data:/app/data
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - JAVA_OPTS=-Xmx512m -Xms256m
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8080/metrics"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    restart: unless-stopped
+
+  log-collector:
+    build:
+      context: .
+      dockerfile: log-collector/Dockerfile
+    container_name: log-collector
+    ports:
+      - "9090:9090"
+      - "5140:5140/tcp"
+      - "5140:5140/udp"
+    networks:
+      - logging-network
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - LOG_SERVER_URL=http://log-server:8080
+      - JAVA_OPTS=-Xmx512m -Xms256m
+    depends_on:
+      log-server:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:9090/metrics"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    restart: unless-stopped
+
+  client-service-linux-1:
+    build:
+      context: .
+      dockerfile: client-service/Dockerfile
+    container_name: client-service-linux-1
+    networks:
+      - logging-network
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - LOG_COLLECTOR_HOST=log-collector
+      - LOG_COLLECTOR_PORT=5140
+      - CLIENT_OS_TYPE=linux
+      - CLIENT_HOSTNAME=linux-server-01
+      - JAVA_OPTS=-Xmx256m -Xms128m
+    depends_on:
+      log-collector:
+        condition: service_healthy
+    restart: unless-stopped
+
+  client-service-linux-2:
+    build:
+      context: .
+      dockerfile: client-service/Dockerfile
+    container_name: client-service-linux-2
+    networks:
+      - logging-network
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - LOG_COLLECTOR_HOST=log-collector
+      - LOG_COLLECTOR_PORT=5140
+      - CLIENT_OS_TYPE=linux
+      - CLIENT_HOSTNAME=linux-server-02
+      - JAVA_OPTS=-Xmx256m -Xms128m
+    depends_on:
+      log-collector:
+        condition: service_healthy
+    restart: unless-stopped
+
+  client-service-windows-1:
+    build:
+      context: .
+      dockerfile: client-service/Dockerfile
+    container_name: client-service-windows-1
+    networks:
+      - logging-network
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - LOG_COLLECTOR_HOST=log-collector
+      - LOG_COLLECTOR_PORT=5140
+      - CLIENT_OS_TYPE=windows
+      - CLIENT_HOSTNAME=WIN-SERVER01
+      - JAVA_OPTS=-Xmx256m -Xms128m
+    depends_on:
+      log-collector:
+        condition: service_healthy
+    restart: unless-stopped
+
+  client-service-windows-2:
+    build:
+      context: .
+      dockerfile: client-service/Dockerfile
+    container_name: client-service-windows-2
+    networks:
+      - logging-network
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - LOG_COLLECTOR_HOST=log-collector
+      - LOG_COLLECTOR_PORT=5140
+      - CLIENT_OS_TYPE=windows
+      - CLIENT_HOSTNAME=WIN-DESKTOP01
+      - JAVA_OPTS=-Xmx256m -Xms128m
+    depends_on:
+      log-collector:
+        condition: service_healthy
+    restart: unless-stopped
+
+networks:
+  logging-network:
+    driver: bridge
+    name: centralized-logging-network
+
+volumes:
+  log-data:
+    name: centralized-logging-data

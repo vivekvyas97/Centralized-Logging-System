@@ -1,0 +1,79 @@
+version: '3.8'
+
+# Development docker-compose with single client instances
+services:
+  log-server:
+    build:
+      context: .
+      dockerfile: log-server/Dockerfile
+    container_name: log-server-dev
+    ports:
+      - "8080:8080"
+    networks:
+      - logging-network
+    volumes:
+      - ./data:/app/data
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - LOGGING_LEVEL_COM_LOGGING_SERVER=DEBUG
+    restart: unless-stopped
+
+  log-collector:
+    build:
+      context: .
+      dockerfile: log-collector/Dockerfile
+    container_name: log-collector-dev
+    ports:
+      - "9090:9090"
+      - "5140:5140/tcp"
+      - "5140:5140/udp"
+    networks:
+      - logging-network
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - LOG_SERVER_URL=http://log-server:8080
+      - LOGGING_LEVEL_COM_LOGGING_COLLECTOR=DEBUG
+    depends_on:
+      - log-server
+    restart: unless-stopped
+
+  client-service-linux:
+    build:
+      context: .
+      dockerfile: client-service/Dockerfile
+    container_name: client-service-linux-dev
+    networks:
+      - logging-network
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - LOG_COLLECTOR_HOST=log-collector
+      - LOG_COLLECTOR_PORT=5140
+      - CLIENT_OS_TYPE=linux
+      - CLIENT_HOSTNAME=linux-dev-server
+      - LOGGING_LEVEL_COM_LOGGING_CLIENT=DEBUG
+    depends_on:
+      - log-collector
+    restart: unless-stopped
+
+  client-service-windows:
+    build:
+      context: .
+      dockerfile: client-service/Dockerfile
+    container_name: client-service-windows-dev
+    networks:
+      - logging-network
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - LOG_COLLECTOR_HOST=log-collector
+      - LOG_COLLECTOR_PORT=5140
+      - CLIENT_OS_TYPE=windows
+      - CLIENT_HOSTNAME=WIN-DEV-01
+      - LOGGING_LEVEL_COM_LOGGING_CLIENT=DEBUG
+    depends_on:
+      - log-collector
+    restart: unless-stopped
+
+networks:
+  logging-network:
+    driver: bridge
+    name: centralized-logging-dev-network

@@ -1,0 +1,16 @@
+spring:
+  application:
+    name: log-server
+
+server:
+  port: 8080
+
+logging:
+  level:
+    com.logging.server: INFO
+
+# Storage configuration
+storage:
+  type: file
+  file:
+    path: data/logs.json
